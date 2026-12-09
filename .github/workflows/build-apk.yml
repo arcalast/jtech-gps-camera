@@ -1,0 +1,54 @@
+
+name: Build JTech GPS Camera APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Download Gradle
+        run: |
+          curl -L https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          unzip -q gradle.zip
+
+      - name: Extract Android project
+        run: |
+          unzip -q JTechGPSCamera-AndroidStudio-Project.zip -d extracted
+
+      - name: Build APK
+        run: |
+          ./gradle-8.13/bin/gradle \
+            -p extracted/JTechGPSCamera \
+            assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JTech-GPS-Camera-APK
+          path: extracted/JTechGPSCamera/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
